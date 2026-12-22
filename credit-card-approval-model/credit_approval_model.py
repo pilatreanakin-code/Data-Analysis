@@ -15,15 +15,12 @@ import statsmodels.api as sm
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_curve, auc, confusion_matrix
 
-# ── 1. Load data ──────────────────────────────────────────────────────────────
-
 app = pd.read_csv("application_record.csv")
 cr  = pd.read_csv("credit_record.csv")
 
 print(f"Application records : {app.shape}")
 print(f"Credit records      : {cr.shape}")
 
-# ── 2. Build binary target ────────────────────────────────────────────────────
 # BAD = ever 60+ days past due (STATUS in 2, 3, 4, 5)
 
 cr["BAD_MONTH"] = cr["STATUS"].isin(["2", "3", "4", "5"]).astype(int)
@@ -32,8 +29,6 @@ target.columns = ["ID", "bad_client"]
 
 print(f"\nTarget distribution:\n{target['bad_client'].value_counts()}")
 
-# ── 3. Merge & clean ──────────────────────────────────────────────────────────
-
 app = app.drop_duplicates(subset="ID", keep="first")
 df  = app.merge(target, on="ID", how="inner")
 
@@ -41,8 +36,6 @@ df["OCCUPATION_TYPE"] = df["OCCUPATION_TYPE"].fillna("Unknown")
 
 print(f"\nMerged dataset shape: {df.shape}")
 print(f"Default rate: {df['bad_client'].mean()*100:.2f}%")
-
-# ── 4. Feature engineering ────────────────────────────────────────────────────
 
 df["AGE_YEARS"]     = (-df["DAYS_BIRTH"] / 365).round(1)
 df["IS_EMPLOYED"]   = (df["DAYS_EMPLOYED"] < 0).astype(int)
@@ -62,16 +55,12 @@ features = [
 X = df[features]
 y = df["bad_client"]
 
-# ── 5. Train / Validation / Test split (60 / 20 / 20, stratified) ─────────────
-
 X_temp, X_test, y_temp, y_test = train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
 X_train, X_val, y_train, y_val = train_test_split(X_temp, y_temp, test_size=0.25, stratify=y_temp, random_state=42)
 
 print(f"\nTrain : {X_train.shape}  bad rate: {y_train.mean()*100:.2f}%")
 print(f"Val   : {X_val.shape}    bad rate: {y_val.mean()*100:.2f}%")
 print(f"Test  : {X_test.shape}   bad rate: {y_test.mean()*100:.2f}%")
-
-# ── 6. Logistic regression (statsmodels) ──────────────────────────────────────
 
 X_train_sm = sm.add_constant(X_train)
 X_val_sm   = sm.add_constant(X_val)
@@ -84,7 +73,6 @@ print(f"AIC        : {model.aic:.2f}")
 print(f"BIC        : {model.bic:.2f}")
 print(f"LLR p-value: {model.llr_pvalue:.4e}")
 
-# Coefficients & odds ratios
 coef_table = pd.DataFrame({
     "Coef"     : model.params.round(4),
     "Std.Err"  : model.bse.round(4),
@@ -94,13 +82,9 @@ coef_table = pd.DataFrame({
 })
 print(f"\n{coef_table}")
 
-# ── 7. Predicted probabilities ────────────────────────────────────────────────
-
 prob_train = model.predict(X_train_sm)
 prob_val   = model.predict(X_val_sm)
 prob_test  = model.predict(X_test_sm)
-
-# ── 8. ROC curves & AUC ───────────────────────────────────────────────────────
 
 fpr_tr, tpr_tr, _       = roc_curve(y_train, prob_train)
 fpr_va, tpr_va, thr_va  = roc_curve(y_val,   prob_val)
@@ -114,13 +98,9 @@ print(f"\nAUC  Train: {auc_tr:.4f}")
 print(f"AUC  Val  : {auc_va:.4f}")
 print(f"AUC  Test : {auc_te:.4f}")
 
-# ── 9. Youden-optimal threshold (on validation set) ───────────────────────────
-
 j_scores = tpr_va - fpr_va
 opt_thr  = thr_va[np.argmax(j_scores)]
 print(f"\nYouden-optimal threshold (validation): {opt_thr:.4f}")
-
-# ── 10. Evaluation at chosen threshold ───────────────────────────────────────
 
 def metrics_at(y_true, p, thr):
     pred = (p >= thr).astype(int)
@@ -146,9 +126,6 @@ print(f"\n=== Threshold = {opt_thr:.3f} (Youden optimum) ===")
 print(f"Accuracy: {acc_t:.4f}  Precision: {pr_t:.4f}  Recall: {rec_t:.4f}  Specificity: {sp_t:.4f}")
 print(cm_tuned)
 
-# ── 11. Figures ───────────────────────────────────────────────────────────────
-
-# ROC curves
 fig, ax = plt.subplots(figsize=(7, 6))
 ax.plot(fpr_tr, tpr_tr, color="steelblue",  lw=2, label=f"Train (AUC = {auc_tr:.3f})")
 ax.plot(fpr_va, tpr_va, color="darkorange", lw=2, label=f"Validation (AUC = {auc_va:.3f})")
@@ -159,7 +136,6 @@ ax.set_xlabel("False positive rate"); ax.set_ylabel("True positive rate")
 ax.set_title("ROC Curve"); ax.legend(loc="lower right")
 plt.tight_layout(); plt.savefig("fig_roc.png", dpi=150); plt.show()
 
-# Confusion matrices
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
 for ax, cm, title in [
     (axes[0], cm_default, "Threshold = 0.50"),
@@ -170,7 +146,6 @@ for ax, cm, title in [
     ax.set_xlabel("Predicted"); ax.set_ylabel("Actual"); ax.set_title(title)
 plt.tight_layout(); plt.savefig("fig_confusion.png", dpi=150); plt.show()
 
-# Coefficients
 params = model.params.drop("const")
 colors = ["firebrick" if p < 0.05 else "lightgray" for p in model.pvalues.drop("const")]
 fig, ax = plt.subplots(figsize=(8, 5))
