@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+venv/
+
+# Kaggle data, downloaded separately
+application_record.csv
+credit_record.csv
+titanic survivors challenge/data/
+
+# Local agent files
+CLAUDE.md
+AGENTS.md
+.claude/
+.cursor/
