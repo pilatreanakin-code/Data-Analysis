@@ -1,97 +1,50 @@
-# Titanic Survival Prediction — Kaggle Competition
+# Titanic survival prediction
 
-End-to-end machine learning pipeline for the [Kaggle Titanic competition](https://www.kaggle.com/competitions/titanic). Predicts which passengers survived the Titanic disaster using passenger data (age, sex, class, etc.).
-
----
+Notebook for the [Kaggle Titanic competition](https://www.kaggle.com/competitions/titanic): explore the data, build features, compare two models and write a submission file.
 
 ## Results
 
-| Model | CV Accuracy (5-fold) |
+| Model | 5-fold CV accuracy |
 |---|---|
-| Logistic Regression (baseline) | ~80% |
-| **Random Forest (submission)** | **~83%** |
+| Logistic regression | 0.829 ± 0.016 |
+| Random forest (used for the submission) | 0.829 ± 0.019 |
 
-Submission file: `output/submission.csv` — 418 predictions, ready to upload.
+The two models score the same in cross-validation, so the random forest is not a real improvement here.
 
----
+What the data shows:
 
-## Project Structure
+- 74% of women survived, against 19% of men.
+- Survival drops with class: 63% in 1st, 47% in 2nd, 24% in 3rd.
+- Passengers with the title `Master` (young boys) survived 57% of the time, against 16% for `Mr`.
+- Families of 2 to 4 did better than people travelling alone (30%) or in groups of 5 or more.
+- The random forest relies most on the title `Mr` and on sex, then on fare and class.
+
+The statsmodels logit in the notebook does not converge, because `FamilySize` is an exact sum of `SibSp` and `Parch` and the titles overlap with sex. Its coefficients for those variables should not be interpreted.
+
+## Files
+
+- `notebooks/titanic_survival_prediction.ipynb`: the full pipeline, with outputs.
+- `output/`: charts and `kaggle_submission.csv` (418 predictions).
+- `models/titanic_rf_model.joblib`: the trained random forest, saved with scikit-learn 1.8.0. `model_info.json` has its parameters and feature importances.
+
+## Method
+
+- **Features:** title taken from the name, family size, travelling alone, deck letter from the cabin, age and fare bins.
+- **Missing values:** age gets the median for the passenger's title, port gets the most common value, fare gets the median.
+- **Models:** logistic regression (statsmodels for the summary, scikit-learn for cross-validation) and a random forest with 200 trees and a maximum depth of 6.
+
+## Running
+
+From this folder:
 
 ```
-titanic-kaggle/
-├── data/                        # Drop train.csv and test.csv here (not tracked)
-├── notebooks/
-│   └── titanic.ipynb            # Full pipeline: EDA → features → models → submission
-├── output/
-│   ├── submission.csv           # Kaggle submission file
-│   ├── survival_rates.png       # EDA: survival by sex, class, age, embarkation
-│   ├── correlation_heatmap.png  # EDA: feature correlation matrix
-│   ├── distributions.png        # EDA: age and fare distributions by survival
-│   └── feature_importances.png  # Random Forest top-15 feature importances
-├── models/
-│   └── random_forest.pkl        # Trained Random Forest (200 trees, max_depth=6)
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Pipeline Overview
-
-### 1. Feature Engineering
-- **Title** extracted from passenger name (Mr, Mrs, Miss, Master, Rare)
-- **FamilySize** = SibSp + Parch + 1; **IsAlone** flag
-- **Deck** decoded from Cabin first letter (unknown → 'U')
-- **AgeBin**: Child / Teen / Adult / Senior
-- **FareBin**: quartile buckets Q1–Q4
-
-### 2. Preprocessing
-- Missing `Age` filled with median per title group
-- Missing `Embarked` filled with mode
-- Missing `Fare` (1 test row) filled with median
-- One-hot encoding applied jointly on train + test to guarantee identical columns
-
-### 3. Models
-- **Baseline**: `statsmodels.Logit` — full summary table with p-values and confidence intervals
-- **Main**: `sklearn.RandomForestClassifier(n_estimators=200, max_depth=6, random_state=42)`
-
----
-
-## How to Run
-
-```bash
-# 1. Clone the repo
-git clone https://github.com/your-username/titanic-kaggle.git
-cd titanic-kaggle
-
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Add data files (download from Kaggle)
-#    Place train.csv and test.csv in data/
-
-# 4. Execute the notebook
-python -m jupyter nbconvert --to notebook --execute --inplace \
-  --ExecutePreprocessor.timeout=120 notebooks/titanic.ipynb
-
-# 5. Find your submission at output/submission.csv
 ```
 
----
-
-## Key Findings
-
-- **Sex** is the strongest predictor — female passengers survived at ~74% vs ~19% for males
-- **Pclass** is the second strongest — 1st class survival rate (~63%) nearly doubles 3rd class (~24%)
-- **Title** adds signal beyond raw sex/age — `Master` (young boys) had high survival; `Mr` had the lowest
-- **FamilySize** shows a non-linear pattern — solo travellers and very large families fared worse than medium-sized groups
-
----
-
-## Dependencies
+Download `train.csv` and `test.csv` from [Kaggle](https://www.kaggle.com/competitions/titanic/data) into a `data/` folder here, then:
 
 ```
-pandas · numpy · matplotlib · seaborn · scikit-learn · statsmodels · notebook · ipykernel
+python -m jupyter nbconvert --to notebook --execute --inplace notebooks/titanic_survival_prediction.ipynb
 ```
 
-Python 3.10+, all pinned in `requirements.txt`.
+The notebook writes `submission.csv` and its charts to `output/`. The committed copies have slightly different names, such as `kaggle_submission.csv` and `eda_survival_rates.png`. It does not save the model file.

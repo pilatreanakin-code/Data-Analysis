@@ -1,6 +1,6 @@
 # Credit Card Approval — Delinquency Prediction
 
-Logistic regression model predicting whether a credit card applicant will become a bad client (60+ days past due), built for an Applied Business Statistics course.
+Logistic regression model predicting whether a credit card applicant will become a bad client (60+ days past due), built as a group assignment for an Applied Business Statistics course.
 
 ## Dataset
 
@@ -25,9 +25,9 @@ Two files are required (place them in the same folder as the script):
 
 ## Results
 
-- **AUC ≈ 0.57** on the test set — realistic given only demographic/financial features and no behavioural credit history
-- Default threshold (0.5) is unusable at ~1–2% base rate: flags almost no bad clients
-- Youden-optimal threshold recovers ~50% of true bad clients at the cost of more false positives
+- AUC is 0.551 on the test set (0.607 on training, 0.532 on validation), only slightly better than chance. The features are demographic and financial, with no credit history.
+- Only 1.69% of the 36,457 applicants are bad clients, so the default 0.5 threshold flags nobody.
+- With the threshold chosen on the validation set (0.020), the model catches 43 of the 123 bad clients in the test set (35%) and wrongly flags 27% of the good ones.
 
 ## Requirements
 
